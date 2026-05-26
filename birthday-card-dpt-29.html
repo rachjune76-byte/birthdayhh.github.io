@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 29 Unlocked — Happy Birthday, Doc!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --blue-deep: #0a1628;
+      --blue-mid: #1e3a5f;
+      --blue-bright: #2563eb;
+      --blue-electric: #38bdf8;
+      --poke-yellow: #ffde00;
+      --poke-red: #ff0000;
+      --poke-red-soft: #ef4444;
+      --white: #f8fafc;
+      --black: #0f172a;
+      --card-w: min(92vw, 520px);
+      --card-h: min(72vh, 680px);
+      --fold-duration: 1.4s;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      background: var(--blue-deep);
+      color: var(--white);
+      overflow-x: hidden;
+      padding: 1.5rem;
+    }
+
+    /* Ambient background pattern */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.35;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(37, 99, 235, 0.45), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(56, 189, 248, 0.2), transparent);
+    }
+
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.12;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M30 20 Q60 5 90 20 Q105 60 90 100 Q60 115 30 100 Q15 60 30 20' fill='none' stroke='%2338bdf8' stroke-width='1'/%3E%3Ccircle cx='60' cy='60' r='8' fill='none' stroke='%23ffde00' stroke-width='1'/%3E%3C/svg%3E");
+      background-size: 120px 120px;
+    }
+
+    .scene {
+      position: relative;
+      z-index: 1;
+      perspective: 2200px;
+      width: var(--card-w);
+      height: var(--card-h);
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(248, 250, 252, 0.45);
+      z-index: 2;
+      transition: opacity 0.5s;
+    }
+
+    .hint.hidden { opacity: 0; pointer-events: none; }
+
+    /* Book-style 3D card */
+    .book {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+    }
+
+    .book-spine {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 6px;
+      height: 100%;
+      background: linear-gradient(90deg, #0f172a, #1e3a5f, #0f172a);
+      border-radius: 4px 0 0 4px;
+      z-index: 10;
+      box-shadow: 2px 0 12px rgba(0,0,0,0.5);
+    }
+
+  .page-static {
+      position: absolute;
+      left: 6px;
+      top: 0;
+      width: calc(50% - 3px);
+      height: 100%;
+      margin-left: calc(50% - 3px);
+      border-radius: 0 12px 12px 0;
+      overflow: hidden;
+      box-shadow:
+        4px 8px 32px rgba(0, 0, 0, 0.45),
+        inset 0 0 0 1px rgba(56, 189, 248, 0.15);
+    }
+
+    .page-cover {
+      position: absolute;
+      left: 6px;
+      top: 0;
+      width: calc(100% - 6px);
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform var(--fold-duration) cubic-bezier(0.25, 0.8, 0.25, 1);
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    .book.is-open .page-cover {
+      transform: rotateY(-168deg);
+      cursor: default;
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .face-front {
+      background: linear-gradient(145deg, var(--blue-mid) 0%, var(--blue-deep) 55%, #0c1929 100%);
+      box-shadow:
+        8px 12px 40px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .face-inside-left {
+      transform: rotateY(180deg);
+      background: linear-gradient(160deg, #0f2744 0%, var(--blue-deep) 100%);
+      box-shadow: inset -4px 0 20px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Decorative SVG overlays */
+    .deco {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.2;
+    }
+
+    .deco-dna {
+      top: 8%;
+      right: 5%;
+      width: 64px;
+      height: 120px;
+    }
+
+    .deco-bone {
+      bottom: 12%;
+      left: 6%;
+      width: 80px;
+      height: 48px;
+      opacity: 0.15;
+    }
+
+    .cover-content {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(1.25rem, 4vw, 2rem);
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 0.35rem 0.65rem;
+      border: 1px solid var(--poke-yellow);
+      color: var(--poke-yellow);
+      background: rgba(255, 222, 0, 0.08);
+    }
+
+    .badge.red {
+      border-color: var(--poke-red);
+      color: #fca5a5;
+      background: rgba(255, 0, 0, 0.1);
+    }
+
+    .level-block {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 0.25rem;
+    }
+
+    .pre-title {
+      font-size: clamp(0.7rem, 2.5vw, 0.85rem);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--blue-electric);
+      font-weight: 600;
+    }
+
+    .main-title {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(3.2rem, 14vw, 5.5rem);
+      line-height: 0.9;
+      letter-spacing: 0.02em;
+      background: linear-gradient(180deg, var(--white) 0%, var(--blue-electric) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 4px 20px rgba(56, 189, 248, 0.35));
+    }
+
+    .sub-title {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(1.8rem, 7vw, 2.8rem);
+      color: var(--poke-yellow);
+      letter-spacing: 0.06em;
+      margin-top: 0.15rem;
+    }
+
+    .doc-line {
+      font-size: clamp(1rem, 3.5vw, 1.25rem);
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.9);
+      margin-top: 0.5rem;
+    }
+
+    .doc-line span {
+      color: var(--poke-red-soft);
+    }
+
+    .cta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: rgba(255, 222, 0, 0.12);
+      border: 2px solid var(--poke-yellow);
+      border-radius: 4px;
+      font-size: clamp(0.7rem, 2.2vw, 0.8rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--poke-yellow);
+      animation: pulse-cta 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-cta {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 222, 0, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(255, 222, 0, 0); }
+    }
+
+    .book.is-open .cta { animation: none; opacity: 0; }
+
+    .pokeball-icon {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    /* Inside pages shared */
+    .inside-panel {
+      height: 100%;
+      padding: clamp(1rem, 3.5vw, 1.75rem);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+    }
+
+    .inside-left .inside-panel {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .stat-card {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 1rem;
+      width: 100%;
+      max-width: 200px;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--blue-electric);
+      margin-bottom: 0.35rem;
+    }
+
+    .stat-value {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 2.2rem;
+      color: var(--poke-yellow);
+      line-height: 1;
+    }
+
+    .stat-bar {
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 3px;
+      margin-top: 0.5rem;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--blue-bright), var(--poke-yellow));
+      border-radius: 3px;
+      animation: fill-bar 1.2s ease-out 0.3s both;
+    }
+
+    @keyframes fill-bar {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    .book.is-open .stat-bar-fill { animation-delay: calc(var(--fold-duration) + 0.2s); }
+
+    .avatar-ring {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 3px solid var(--poke-yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      background: radial-gradient(circle, var(--blue-mid), var(--blue-deep));
+      box-shadow: 0 0 24px rgba(255, 222, 0, 0.25);
+    }
+
+    .inside-right {
+      background: linear-gradient(165deg, #0f2744 0%, var(--blue-deep) 50%, #0a1628 100%);
+    }
+
+    .inside-right .inside-panel {
+      justify-content: space-between;
+    }
+
+    .message-header {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      color: var(--poke-yellow);
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid var(--poke-red);
+      padding-bottom: 0.35rem;
+      display: inline-block;
+    }
+
+    .message-body {
+      font-size: clamp(0.85rem, 2.8vw, 1rem);
+      line-height: 1.65;
+      color: rgba(248, 250, 252, 0.92);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.85rem;
+    }
+
+    .message-body em {
+      font-style: normal;
+      color: var(--blue-electric);
+      font-weight: 600;
+    }
+
+    .message-body strong {
+      color: var(--poke-yellow);
+      font-weight: 700;
+    }
+
+    .type-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+
+    .type-tag {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.55rem;
+      border-radius: 2px;
+    }
+
+    .type-tag.water { background: #2563eb; color: white; }
+    .type-tag.electric { background: var(--poke-yellow); color: var(--black); }
+    .type-tag.fighting { background: var(--poke-red); color: white; }
+
+    .signature {
+      font-size: 0.8rem;
+      color: rgba(248, 250, 252, 0.55);
+      letter-spacing: 0.05em;
+      text-align: right;
+    }
+
+    .signature .bolt { color: var(--poke-yellow); }
+
+    /* Floating deco icons on inside */
+    .icon-float {
+      position: absolute;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    .icon-float.gonio { top: 15%; right: 8%; width: 48px; height: 48px; }
+    .icon-float.joint { bottom: 20%; left: 5%; width: 56px; height: 56px; }
+
+    /* Lightning accent on cover */
+    .lightning-stripe {
+      position: absolute;
+      top: 0;
+      right: 18%;
+      width: 4px;
+      height: 45%;
+      background: linear-gradient(180deg, transparent, var(--poke-yellow), transparent);
+      opacity: 0.5;
+      transform: skewX(-12deg);
+    }
+
+    @media (max-width: 480px) {
+      :root {
+        --card-h: min(78vh, 620px);
+      }
+
+      .inside-left .inside-panel { padding: 0.85rem; }
+      .avatar-ring { width: 72px; height: 72px; font-size: 2rem; }
+      .stat-value { font-size: 1.8rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .page-cover { transition-duration: 0.01ms; }
+      .cta { animation: none; }
+      .stat-bar-fill { animation: none; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <div class="scene" id="scene">
+    <div class="book" id="book" role="button" tabindex="0" aria-label="Birthday card. Click to open.">
+      <div class="book-spine" aria-hidden="true"></div>
+
+      <!-- Right inside page (static) -->
+      <div class="page-static inside-right">
+        <svg class="deco deco-dna" viewBox="0 0 64 120" aria-hidden="true">
+          <path d="M20 0 Q44 30 20 60 Q44 90 20 120" fill="none" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M44 0 Q20 30 44 60 Q20 90 44 120" fill="none" stroke="#ffde00" stroke-width="2"/>
+          <line x1="20" y1="0" x2="44" y2="0" stroke="#38bdf8" stroke-width="1"/>
+          <line x1="20" y1="60" x2="44" y2="60" stroke="#38bdf8" stroke-width="1"/>
+          <line x1="20" y1="120" x2="44" y2="120" stroke="#38bdf8" stroke-width="1"/>
+        </svg>
+        <svg class="icon-float gonio" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="#ffde00" stroke-width="2"/>
+          <path d="M24 4 L24 24 L38 34" fill="none" stroke="#38bdf8" stroke-width="2"/>
+          <text x="24" y="42" text-anchor="middle" fill="#38bdf8" font-size="6">ROM</text>
+        </svg>
+        <div class="inside-panel">
+          <div>
+            <div class="message-header">Trainer Log — Lv. 29</div>
+            <div class="type-tags">
+              <span class="type-tag water">H₂O Type</span>
+              <span class="type-tag electric">DPT</span>
+              <span class="type-tag fighting">Heal</span>
+            </div>
+          </div>
+          <div class="message-body">
+            <p>Happy 29th Birthday, <strong>Doc!</strong> 🎉</p>
+            <p>Your expertise is <em>Super Effective</em> against pain, dysfunction, and bad posture. Wishing you <strong>100% Range of Motion</strong> and optimal biomechanics in your 29th level.</p>
+            <p>May your new year be packed with <strong>critical hits</strong>, full HP recoveries, and enough <strong>Rare Candies</strong> for whatever boss battles come next.</p>
+            <p>You've mastered the art of manual therapy and movement science — basically the legendary Pokémon of rehab. Keep evolving! ⚡</p>
+          </div>
+          <p class="signature">— With max stats &amp; <span class="bolt">⚡</span> respect</p>
+        </div>
+      </div>
+
+      <!-- Cover (folds open) -->
+      <div class="page-cover" id="cover">
+        <div class="face face-front">
+          <div class="lightning-stripe" aria-hidden="true"></div>
+          <svg class="deco deco-dna" viewBox="0 0 64 120" aria-hidden="true">
+            <path d="M20 0 Q44 30 20 60 Q44 90 20 120" fill="none" stroke="#38bdf8" stroke-width="2"/>
+            <path d="M44 0 Q20 30 44 60 Q20 90 44 120" fill="none" stroke="#ffde00" stroke-width="2"/>
+          </svg>
+          <svg class="deco deco-bone" viewBox="0 0 80 48" aria-hidden="true">
+            <ellipse cx="18" cy="24" rx="14" ry="10" fill="none" stroke="#38bdf8" stroke-width="2"/>
+            <rect x="28" y="20" width="24" height="8" rx="2" fill="none" stroke="#38bdf8" stroke-width="2"/>
+            <ellipse cx="62" cy="24" rx="14" ry="10" fill="none" stroke="#38bdf8" stroke-width="2"/>
+          </svg>
+          <div class="cover-content">
+            <div class="badge-row">
+              <span class="badge">DPT Class</span>
+              <span class="badge red">HP ∞</span>
+            </div>
+            <div class="level-block">
+              <p class="pre-title">Achievement Unlocked</p>
+              <h1 class="main-title">LEVEL 29</h1>
+              <p class="sub-title">UNLOCKED</p>
+              <p class="doc-line">Happy Birthday, <span>Doc!</span></p>
+            </div>
+            <div class="cta" id="cta">
+              <svg class="pokeball-icon" viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="18" r="16" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+                <path d="M2 18 H34" stroke="#0f172a" stroke-width="2"/>
+                <path d="M2 18 A16 16 0 0 1 34 18" fill="#ff0000"/>
+                <circle cx="18" cy="18" r="5" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+                <circle cx="18" cy="18" r="2.5" fill="#0f172a"/>
+              </svg>
+              <span>Click to Begin Battle / Open Card</span>
+            </div>
+          </div>
+        </div>
+        <div class="face face-inside-left inside-left">
+          <svg class="icon-float joint" viewBox="0 0 56 56" aria-hidden="true">
+            <circle cx="28" cy="14" r="10" fill="none" stroke="#ffde00" stroke-width="2"/>
+            <circle cx="28" cy="42" r="10" fill="none" stroke="#ffde00" stroke-width="2"/>
+            <path d="M28 24 L28 32" stroke="#38bdf8" stroke-width="3"/>
+            <path d="M18 28 Q28 38 38 28" fill="none" stroke="#38bdf8" stroke-width="2"/>
+          </svg>
+          <div class="inside-panel">
+            <div class="avatar-ring" aria-hidden="true">🩺</div>
+            <div class="stat-card">
+              <div class="stat-label">ROM Stat</div>
+              <div class="stat-value">100%</div>
+              <div class="stat-bar"><div class="stat-bar-fill"></div></div>
+            </div>
+            <div class="stat-card" style="margin-top: 0.75rem;">
+              <div class="stat-label">Special Attack</div>
+              <div class="stat-value">MAX</div>
+              <div class="stat-bar"><div class="stat-bar-fill" style="animation-delay: 0.5s;"></div></div>
+            </div>
+            <p style="font-size: 0.7rem; margin-top: 1rem; color: rgba(248,250,252,0.5); letter-spacing: 0.1em; text-transform: uppercase;">Physical Therapy • Biomechanics</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint" id="hint">Tap the card to open</p>
+
+  <script>
+    (function () {
+      const book = document.getElementById("book");
+      const cover = document.getElementById("cover");
+      const hint = document.getElementById("hint");
+      let opened = false;
+      let confettiFired = false;
+
+      const PIKACHU_COLORS = ["#FFDE00", "#FF0000", "#000000", "#FFFFFF"];
+
+      // Custom lightning bolt shape (canvas-confetti path coords 0–1)
+      const lightningShape = confetti.shapeFromPath({
+        path: "M12 0 L4 14 H9 L3 24 L20 8 H12 Z",
+      });
+
+      function firePikachuConfetti() {
+        const defaults = {
+          colors: PIKACHU_COLORS,
+          disableForReducedMotion: true,
+          zIndex: 9999,
+        };
+
+        // Center burst — lightning + circles (Pokéball-ish)
+        confetti({
+          ...defaults,
+          particleCount: 120,
+          spread: 85,
+          startVelocity: 48,
+          origin: { x: 0.5, y: 0.45 },
+          shapes: [lightningShape, "circle"],
+          scalar: 1.4,
+        });
+
+        // Side cannons
+        setTimeout(() => {
+          confetti({
+            ...defaults,
+            particleCount: 60,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0, y: 0.55 },
+            shapes: ["circle", lightningShape],
+            scalar: 1.1,
+          });
+          confetti({
+            ...defaults,
+            particleCount: 60,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1, y: 0.55 },
+            shapes: ["circle", lightningShape],
+            scalar: 1.1,
+          });
+        }, 180);
+
+        // Falling sparkle rain
+        setTimeout(() => {
+          const duration = 2200;
+          const end = Date.now() + duration;
+          (function frame() {
+            confetti({
+              ...defaults,
+              particleCount: 4,
+              startVelocity: 22,
+              spread: 360,
+              ticks: 80,
+              origin: { x: Math.random(), y: Math.random() * 0.35 },
+              shapes: [Math.random() > 0.5 ? "circle" : lightningShape],
+              scalar: 0.9,
+            });
+            if (Date.now() < end) requestAnimationFrame(frame);
+          })();
+        }, 320);
+      }
+
+      function openCard() {
+        if (opened) return;
+        opened = true;
+        book.classList.add("is-open");
+        book.setAttribute("aria-label", "Birthday card opened.");
+        hint.classList.add("hidden");
+      }
+
+      function onOpenComplete() {
+        if (!confettiFired && opened) {
+          confettiFired = true;
+          firePikachuConfetti();
+        }
+      }
+
+      cover.addEventListener("transitionend", (e) => {
+        if (e.propertyName === "transform" && book.classList.contains("is-open")) {
+          onOpenComplete();
+        }
+      });
+
+      book.addEventListener("click", (e) => {
+        if (!opened) {
+          e.stopPropagation();
+          openCard();
+        }
+      });
+
+      book.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && !opened) {
+          e.preventDefault();
+          openCard();
+        }
+      });
+
+      // Fallback if transitionend doesn't fire (reduced motion)
+      cover.addEventListener("transitionend", () => {}, { once: false });
+      const openFallback = () => {
+        setTimeout(() => {
+          if (opened && !confettiFired) onOpenComplete();
+        }, 1500);
+      };
+      book.addEventListener("click", () => { if (opened) return; openFallback(); }, { once: true });
+    })();
+  </script>
+</body>
+</html>
